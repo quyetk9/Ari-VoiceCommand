@@ -9,7 +9,13 @@ from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
 from core.custom_llm_providers import custom_api_key_name
 from ui.settings_dialog import SettingsDialog
-from ui.settings_llm_page import _LLMSettingsPage, _ValidatorThread, _valid_custom_base_url
+from ui.settings_llm_page import (
+    _LLMSettingsPage,
+    _ValidationJob,
+    _validate_job,
+    _valid_custom_base_url,
+)
+from agent.api_key_validator import ValidationOutcome
 
 
 PROVIDER_ID = "custom_0123456789abcdef0123456789abcdef"
@@ -107,21 +113,15 @@ class CustomLLMSettingsPageTests(unittest.TestCase):
             custom_api_key_name(PROVIDER_ID): "",
         })
         self.addCleanup(page.cleanup_threads)
-        fake_thread = Mock()
-        fake_thread.done = Mock()
-        fake_thread.finished = Mock()
-        fake_thread.isRunning.return_value = False
-        with patch("ui.settings_llm_page._ValidatorThread", return_value=fake_thread) as thread_type:
+        with patch("ui.settings_llm_page._spawn_validation") as spawn:
             page._run_validation(PROVIDER_ID)
 
-        thread_type.assert_called_once_with(
-            PROVIDER_ID,
-            "",
-            "test-model",
-            base_url=PROVIDER["base_url"],
-            custom=True,
-        )
-        fake_thread.start.assert_called_once_with()
+        args, kwargs = spawn.call_args
+        self.assertEqual(args[1], PROVIDER_ID)
+        self.assertEqual(args[2], "")
+        self.assertEqual(args[3], "test-model")
+        self.assertEqual(kwargs["base_url"], PROVIDER["base_url"])
+        self.assertTrue(kwargs["custom"])
         self.assertNotIn("API Key를 입력하세요", page._validate_labels[PROVIDER_ID].text())
 
     def test_custom_provider_url_uses_shared_validation_rules(self):
@@ -173,35 +173,36 @@ class CustomLLMSettingsPageTests(unittest.TestCase):
         self.assertEqual(values[custom_api_key_name(provider_id)], "fake-api-key")
         self.assertEqual(page.llm_provider_combo.itemText(page.llm_provider_combo.findData(provider_id)), "Renamed server")
 
-    def test_custom_validation_uses_sdk_config_and_hides_raw_failure(self):
+    def test_custom_validation_hides_raw_failure_and_key(self):
         failure = "request failed with fake-api-key"
-        create = Mock(side_effect=RuntimeError(failure))
-        client = SimpleNamespace(
-            chat=SimpleNamespace(completions=SimpleNamespace(create=create)),
-        )
-        openai_module = SimpleNamespace(OpenAI=Mock(return_value=client))
-        messages = []
-        thread = _ValidatorThread(
+        relay = SimpleNamespace(finished=SimpleNamespace(emit=Mock()))
+        job = _ValidationJob(PROVIDER_ID, 1, False)
+        with patch(
+            "ui.settings_llm_page.validate_provider_key",
+            return_value=ValidationOutcome("http_error", failure, "test-model"),
+        ) as validate:
+            _validate_job(
+                relay,
+                job,
+                PROVIDER_ID,
+                "fake-api-key",
+                "test-model",
+                base_url=PROVIDER["base_url"],
+                custom=True,
+            )
+
+        validate.assert_called_once_with(
             PROVIDER_ID,
             "fake-api-key",
             "test-model",
             base_url=PROVIDER["base_url"],
             custom=True,
         )
-        thread.done.connect(lambda success, message: messages.append((success, message)))
-
-        with patch("ui.settings_llm_page.importlib.import_module", return_value=openai_module):
-            thread.run()
-
-        openai_module.OpenAI.assert_called_once_with(
-            api_key="fake-api-key",
-            timeout=10,
-            max_retries=0,
-            base_url=PROVIDER["base_url"],
-        )
-        self.assertEqual(messages[0][0], False)
-        self.assertNotIn("fake-api-key", messages[0][1])
-        self.assertNotIn(failure, messages[0][1])
+        emitted = relay.finished.emit.call_args.args
+        self.assertIs(emitted[0], job)
+        self.assertEqual(emitted[1], False)
+        self.assertNotIn("fake-api-key", emitted[2])
+        self.assertNotIn(failure, emitted[2])
 
     def test_custom_metadata_and_secret_changes_trigger_llm_reset(self):
         keys = {

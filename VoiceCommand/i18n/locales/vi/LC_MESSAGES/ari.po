@@ -3201,6 +3201,12 @@ msgstr "✓ Đã kết nối với {model}"
 msgid "연결에 실패했습니다. URL, 모델, API 키를 확인해 주세요."
 msgstr "Kết nối không thành công. Kiểm tra URL, mô hình và khóa API."
 
+msgid "✗ 연결에 실패했습니다."
+msgstr "✗ Kết nối không thành công."
+
+msgid "✗ 검증 중 오류가 발생했습니다."
+msgstr "✗ Đã xảy ra lỗi trong quá trình xác minh."
+
 msgid "사용자 지정 OpenAI 호환 제공자"
 msgstr "Nhà cung cấp tương thích với OpenAI tùy chỉnh"
 

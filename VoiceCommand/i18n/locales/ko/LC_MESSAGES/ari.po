@@ -3212,6 +3212,12 @@ msgstr "✓ {model} 연결 성공"
 msgid "연결에 실패했습니다. URL, 모델, API 키를 확인해 주세요."
 msgstr "연결에 실패했습니다. URL, 모델, API 키를 확인해 주세요."
 
+msgid "✗ 연결에 실패했습니다."
+msgstr "✗ 연결에 실패했습니다."
+
+msgid "✗ 검증 중 오류가 발생했습니다."
+msgstr "✗ 검증 중 오류가 발생했습니다."
+
 msgid "사용자 지정 OpenAI 호환 제공자"
 msgstr "사용자 지정 OpenAI 호환 제공자"
 

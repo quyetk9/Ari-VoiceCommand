@@ -1,7 +1,8 @@
 """
 LLM 제공자 설정 페이지 위젯
 """
-import importlib
+import logging
+import threading
 import uuid
 
 from PySide6.QtWidgets import (
@@ -10,8 +11,10 @@ from PySide6.QtWidgets import (
     QScrollArea, QCheckBox, QDialog, QFormLayout, QDialogButtonBox,
     QMessageBox,
 )
-from PySide6.QtCore import QThread, Signal, Qt
+from PySide6.QtCore import QObject, Signal, Slot, Qt
 
+from agent.api_key_validator import ValidationOutcome, validate_provider_key
+from agent.provider_config import _PROVIDER_CONFIG
 from core.config_manager import ConfigManager
 from core.custom_llm_providers import (
     custom_api_key_name,
@@ -22,7 +25,7 @@ from i18n.translator import _
 from ui.theme import scrollbar_style, secondary_btn_style
 from ui.common import create_muted_label
 
-_live_validator_threads: set[QThread] = set()
+_log = logging.getLogger(__name__)
 
 # ── 제공자 정의 ────────────────────────────────────────────────────────────────
 
@@ -93,97 +96,111 @@ class _CustomProviderDialog(QDialog):
         }
 
 
-# ── API 검증 스레드 ────────────────────────────────────────────────────────────
+# ── API 검증 작업 ──────────────────────────────────────────────────────────────
 
-class _ValidatorThread(QThread):
-    """LLM API 키 + 모델 검증을 백그라운드에서 실행하는 스레드."""
-    done = Signal(bool, str)  # (success, message)
+class _ValidationJob:
+    """검증 요청 하나. 결과가 도착했을 때 최신 요청인지 확인하는 데 쓴다."""
 
-    def __init__(self, provider: str, api_key: str, model: str, *, base_url: str = "", custom: bool = False):
-        super().__init__()
+    __slots__ = ("provider", "generation", "diagnostic")
+
+    def __init__(self, provider: str, generation: int, diagnostic: bool):
         self.provider = provider
-        self.api_key = api_key
-        self.model = model
-        self.base_url = base_url
-        self.custom = custom
+        self.generation = generation
+        self.diagnostic = diagnostic
 
-    def _validate_anthropic_client(self, client, model: str) -> None:
-        messages_api = getattr(client, "messages")
-        create_fn = getattr(messages_api, "create")
-        create_fn(
-            model=model,
-            max_tokens=1,
-            messages=[{"role": "user", "content": "hi"}],
+
+class _ValidationRelay(QObject):
+    """데몬 스레드의 결과를 GUI 스레드로 넘긴다. 설정 창보다 오래 살아야 해서 모듈에 하나만 둔다."""
+
+    finished = Signal(object, bool, str)  # (job, success, message)
+
+
+_VALIDATION_RELAY: _ValidationRelay | None = None
+
+
+def _validation_relay() -> _ValidationRelay:
+    global _VALIDATION_RELAY
+    if _VALIDATION_RELAY is None:
+        _VALIDATION_RELAY = _ValidationRelay()
+    return _VALIDATION_RELAY
+
+
+def _safe_detail(detail: str, api_key: str) -> str:
+    detail = (detail or "").replace("\r", " ").split("\n")[0].strip()
+    if api_key:
+        detail = detail.replace(api_key, "***")
+    return detail[:100]
+
+
+def _format_validation_outcome(
+    outcome: ValidationOutcome,
+    provider: str,
+    custom: bool,
+    api_key: str,
+) -> tuple[bool, str]:
+    if outcome.kind == "missing_model":
+        return False, _("기본 모델을 입력하세요.")
+    if outcome.kind == "ok":
+        return True, _("✓ {model} 연결 성공").format(model=outcome.model)
+    if custom:
+        return False, _("연결에 실패했습니다. URL, 모델, API 키를 확인해 주세요.")
+    if provider == "ollama":
+        return False, _("✗ Ollama 서버에 연결할 수 없어요. Ollama 실행 여부를 확인하세요.")
+    if outcome.kind == "invalid_key":
+        return False, _("✗ API Key가 유효하지 않습니다. 키를 확인해 주세요.")
+    if outcome.kind == "model_not_found":
+        label = _PROVIDER_CONFIG.get(provider, {}).get("label", provider)
+        return False, _(
+            "✗ 모델 '{model}'을(를) {label}에서 찾을 수 없습니다. 모델명을 확인해 주세요."
+        ).format(model=outcome.model, label=label)
+    detail = _safe_detail(outcome.detail, api_key)
+    return False, f"✗ {detail}" if detail else _("✗ 연결에 실패했습니다.")
+
+
+def _validate_job(
+    relay: _ValidationRelay,
+    job: _ValidationJob,
+    provider: str,
+    api_key: str,
+    model: str,
+    *,
+    base_url: str,
+    custom: bool,
+) -> None:
+    """데몬 스레드 본체. 어떤 예외도 GUI로 새어 나가지 않게 한다."""
+    _log.info("LLM 검증 시작: %s", provider)
+    try:
+        outcome = validate_provider_key(
+            provider, api_key, model, base_url=base_url, custom=custom
         )
+        success, message = _format_validation_outcome(outcome, provider, custom, api_key)
+        _log.info("LLM 검증 완료: %s -> %s", provider, outcome.kind)
+    except BaseException:
+        _log.exception("LLM 검증 중 예기치 않은 오류: %s", provider)
+        success, message = False, _("✗ 검증 중 오류가 발생했습니다.")
+    try:
+        relay.finished.emit(job, success, message)
+    except RuntimeError:
+        pass  # 앱 종료 중이면 결과를 버린다.
 
-    def _validate_openai_client(self, client, model: str) -> None:
-        chat_api = getattr(client, "chat")
-        completions_api = getattr(chat_api, "completions")
-        create_fn = getattr(completions_api, "create")
-        create_fn(
-            model=model,
-            max_tokens=5,
-            messages=[{"role": "user", "content": "hi"}],
-        )
 
-    def run(self):
-        cfg = {}
-        try:
-            from agent.llm_provider import _PROVIDER_CONFIG
-            cfg = {} if self.custom else _PROVIDER_CONFIG.get(self.provider, _PROVIDER_CONFIG["groq"])
-            model = self.model.strip() or cfg.get("default_model", "")
-            if not model:
-                self.done.emit(False, _("기본 모델을 입력하세요."))
-                return
-
-            if self.provider == "anthropic":
-                anthropic_module = importlib.import_module("anthropic")
-                client = anthropic_module.Anthropic(api_key=self.api_key, timeout=10, max_retries=0)
-                self._validate_anthropic_client(client, model)
-            else:
-                openai_module = importlib.import_module("openai")
-                kwargs: dict = {"api_key": self.api_key or "not-needed", "timeout": 10, "max_retries": 0}
-                if self.provider == "ollama":
-                    kwargs["base_url"] = self.base_url or ConfigManager.get(
-                        "ollama_base_url", "http://localhost:11434/v1"
-                    )
-                elif self.custom:
-                    kwargs["base_url"] = self.base_url
-                elif cfg["base_url"]:
-                    kwargs["base_url"] = cfg["base_url"]
-                if self.provider == "openrouter":
-                    kwargs["default_headers"] = {
-                        "HTTP-Referer": "https://github.com/Ari-Assistant",
-                        "X-Title": "Ari Voice Assistant",
-                    }
-                client = openai_module.OpenAI(**kwargs)
-                self._validate_openai_client(client, model)
-            message = _("✓ {model} 연결 성공").format(model=model)
-            self.done.emit(True, message)
-        except Exception as e:
-            if self.custom:
-                self.done.emit(False, _("연결에 실패했습니다. URL, 모델, API 키를 확인해 주세요."))
-                return
-            if self.provider == "ollama":
-                self.done.emit(False, _("✗ Ollama 서버에 연결할 수 없어요. Ollama 실행 여부를 확인하세요."))
-                return
-            msg = str(e)
-            status_code = getattr(e, "status_code", None)
-            if status_code == 404 or "404" in msg:
-                label = cfg.get("label", self.provider)
-                self.done.emit(
-                    False,
-                    _("✗ 모델 '{model}'을(를) {label}에서 찾을 수 없습니다. 모델명을 확인해 주세요.").format(model=model, label=label),
-                )
-                return
-            if status_code == 401 or "401" in msg or "Unauthorized" in msg:
-                self.done.emit(False, _("✗ API Key가 유효하지 않습니다. 키를 확인해 주세요."))
-                return
-            for marker in ("Error code:", "status code", "error_code"):
-                if marker in msg:
-                    msg = msg.split("\n")[0]
-                    break
-            self.done.emit(False, f"✗ {msg[:100]}")
+def _spawn_validation(
+    job: _ValidationJob,
+    provider: str,
+    api_key: str,
+    model: str,
+    *,
+    base_url: str = "",
+    custom: bool = False,
+) -> None:
+    # 데몬 스레드라 요청 중에 앱을 끝내도 종료를 막거나 Qt 스레드 파괴로 죽지 않는다.
+    threading.Thread(
+        target=_validate_job,
+        args=(_validation_relay(), job, provider, api_key, model),
+        kwargs={"base_url": base_url, "custom": custom},
+        name=f"LLMValidate-{provider}",
+        daemon=True,
+    ).start()
 
 
 # ── LLM 설정 페이지 ────────────────────────────────────────────────────────────
@@ -200,9 +217,7 @@ class _LLMSettingsPage(QWidget):
         self._llm_key_inputs: dict[str, QLineEdit] = {}
         self._llm_model_inputs: dict[str, QLineEdit] = {}
         self._validate_labels: dict[str, QLabel] = {}
-        self._validator_threads: dict[str, _ValidatorThread] = {}
-        self._retired_validator_threads: set[_ValidatorThread] = set()
-        self._validator_context: dict[_ValidatorThread, tuple[str, int, bool]] = {}
+        self._validation_jobs: set[_ValidationJob] = set()
         self._validation_generation: dict[str, int] = {}
         self._diagnostic_validation_generation: dict[str, int] = {}
         self._diagnostic_status_provider: str | None = None
@@ -211,6 +226,7 @@ class _LLMSettingsPage(QWidget):
         self._provider_title_labels: dict[str, QLabel] = {}
         self._custom_list_widgets: list[QWidget] = []
         self._orphaned_keys_button: QPushButton | None = None
+        _validation_relay().finished.connect(self._on_validation_result)
         self._init_ui()
 
     def _provider_options(self):
@@ -639,14 +655,12 @@ class _LLMSettingsPage(QWidget):
             self._diagnostic_status_provider = provider
             self.llm_diagnostic_status.setText(_("검증 중..."))
             self.llm_diagnostic_status.setStyleSheet("color: #888;")
-        old = self._validator_threads.get(provider)
-        if old and old.isRunning():
-            self._retired_validator_threads.add(old)
-        elif old:
-            self._validator_threads.pop(provider, None)
 
         config = self._provider_config(provider)
-        thread = _ValidatorThread(
+        job = _ValidationJob(provider, generation, diagnostic)
+        self._validation_jobs.add(job)
+        _spawn_validation(
+            job,
             provider,
             api_key,
             model,
@@ -658,39 +672,19 @@ class _LLMSettingsPage(QWidget):
             ),
             custom=custom,
         )
-        self._validator_context[thread] = (provider, generation, diagnostic)
-        thread.done.connect(self._on_validator_result)
-        thread.finished.connect(self._validator_thread_finished)
-        thread.finished.connect(lambda t=thread: _live_validator_threads.discard(t))
-        _live_validator_threads.add(thread)
-        self._validator_threads[provider] = thread
-        thread.start()
 
     def _invalidate_validation(self, provider: str):
         self._validation_generation[provider] = self._validation_generation.get(provider, 0) + 1
-        thread = self._validator_threads.pop(provider, None)
-        if thread and thread.isRunning():
-            self._retired_validator_threads.add(thread)
 
-    def _validator_thread_finished(self):
-        thread = self.sender()
-        if thread is None:
+    @Slot(object, bool, str)
+    def _on_validation_result(self, job: _ValidationJob, success: bool, message: str):
+        # 다른 설정 창에서 시작한 검증 결과나, 창을 닫으며 버린 결과는 무시한다.
+        if job not in self._validation_jobs:
             return
-        provider = thread.provider
-        if self._validator_threads.get(provider) is thread:
-            self._validator_threads.pop(provider, None)
-        self._retired_validator_threads.discard(thread)
-        self._validator_context.pop(thread, None)
-
-    def _on_validator_result(self, success: bool, message: str):
-        thread = self.sender()
-        if thread is None:
-            return
-        context = self._validator_context.get(thread)
-        if context is None:
-            return
-        provider, generation, diagnostic = context
-        self._on_validation_done(provider, success, message, generation, diagnostic)
+        self._validation_jobs.discard(job)
+        self._on_validation_done(
+            job.provider, success, message, job.generation, job.diagnostic
+        )
 
     def _on_validation_done(
         self,
@@ -760,13 +754,11 @@ class _LLMSettingsPage(QWidget):
         }
 
     def cleanup_threads(self):
-        """다이얼로그 닫힐 때 실행 중인 검증 스레드 정리."""
-        threads = set(self._validator_threads.values()) | self._retired_validator_threads
+        """다이얼로그 닫힐 때 진행 중인 검증 결과를 버린다.
+
+        검증은 데몬 스레드에서 돌기 때문에 창이 닫혀도 종료를 막지 않는다.
+        세대 번호를 올려 늦게 도착한 결과가 화면을 건드리지 않게 한다.
+        """
         for provider in self._validation_generation:
             self._validation_generation[provider] += 1
-        for thread in threads:
-            if thread.isRunning():
-                thread.quit()
-                thread.wait(12000)
-            if not thread.isRunning():
-                _live_validator_threads.discard(thread)
+        self._validation_jobs.clear()
