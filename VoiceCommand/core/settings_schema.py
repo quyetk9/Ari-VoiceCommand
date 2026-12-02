@@ -123,7 +123,7 @@ DEFAULT_SETTINGS = {
     "ui_theme_scale": 1.0,
     "ui_font_family": "",
     "speech_bubble_font_family": "",
-    "language": "ko",               # 인터페이스 언어 (ko | en | ja | vi)
+    "language": "ko",               # 인터페이스 언어 (ko | en | ja)
     "update_check_enabled": True,
     "update_channel": "stable",
     "install_options_stamp": "",    # 마지막으로 반영한 설치 선택 파일의 설치 식별 토큰
