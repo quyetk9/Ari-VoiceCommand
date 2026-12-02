@@ -23,7 +23,7 @@ from typing import Optional
 _LOCALE_DIR = os.path.join(os.path.dirname(__file__), "locales")
 _DOMAIN = "ari"
 _DEFAULT_LANG = "ko"
-_SUPPORTED = {"ko", "en", "ja"}
+_SUPPORTED = {"ko", "en", "ja", "vi"}
 
 _current_lang: str = _DEFAULT_LANG
 _translation: Optional[gettext.GNUTranslations] = None

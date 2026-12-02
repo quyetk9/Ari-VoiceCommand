@@ -486,6 +486,7 @@ class SettingsDialog(QDialog):
         self.lang_combo.addItem("한국어", "ko")
         self.lang_combo.addItem("English", "en")
         self.lang_combo.addItem("日本語", "ja")
+        self.lang_combo.addItem("Tiếng Việt", "vi")
         self._set_combo(self.lang_combo, get_language())
         lvbox.addWidget(self.lang_combo)
         vbox.addWidget(lang_group)

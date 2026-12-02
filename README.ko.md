@@ -11,10 +11,10 @@
     <img src="https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white" alt="Python 3.11" />
     <img src="https://img.shields.io/badge/Local%20LLM-Ollama-black" alt="Ollama 로컬 LLM 지원" />
     <img src="https://img.shields.io/badge/Protocol-MCP-7C3AED" alt="Model Context Protocol 지원" />
-    <img src="https://img.shields.io/badge/Languages-KO%20%7C%20EN%20%7C%20JA-orange" alt="한국어, 영어, 일본어" />
+    <img src="https://img.shields.io/badge/Languages-KO%20%7C%20EN%20%7C%20JA%20%7C%20VI-orange" alt="한국어, 영어, 일본어, 베트남어" />
     <img src="https://img.shields.io/badge/License-MIT-green" alt="MIT License" />
   </p>
-  <p><a href="./README.md">English</a> · <strong>한국어</strong> · <a href="./README.ja.md">日本語</a></p>
+  <p><a href="./README.md">English</a> · <strong>한국어</strong> · <a href="./README.ja.md">日本語</a> · <a href="./README.vi.md">Tiếng Việt</a></p>
   <p>
     <a href="https://github.com/DO0OG/Ari-VoiceCommand/releases/latest"><img src="https://img.shields.io/badge/다운로드-최신%20릴리스-blue?style=for-the-badge" alt="최신 Ari 릴리스 다운로드" /></a>
     <a href="https://ari-voice-command.vercel.app"><img src="https://img.shields.io/badge/방문-홈페이지-6c5ce7?style=for-the-badge" alt="Ari 홈페이지" /></a>
@@ -45,7 +45,7 @@ Ari는 Windows에서 말로 부르고 시키는 **오픈소스 AI 음성 비서*
 | **먼저 알림** | 충전기를 연결하지 않은 채 배터리가 20% 미만이 되거나 시스템 드라이브 여유 공간이 10GB 미만이 되면 먼저 알립니다(기본 켜짐). 아침 요약을 켜면 정한 시각에 오늘 남은 예약 작업을 알려 주며, Google 캘린더 일정과 날씨도 함께 넣을 수 있습니다(아침 요약과 두 항목 모두 기본 꺼짐). |
 | **위험한 동작 전 확인** | 컴퓨터 종료·재시작, Gmail 발송, 기존 파일 덮어쓰기는 실행 전에 확인을 받습니다. 텍스트 채팅에서 채팅 창의 `📋` 버튼을 켜면 여러 단계 작업의 계획을 먼저 보여 주고 승인받은 뒤 실행합니다(기본 꺼짐). |
 | **호칭과 말투** | 설정 → `RP 설정`에서 불러 줄 호칭과 답변 말투를 정할 수 있습니다. 비워 두면 아무것도 덧붙이지 않습니다. |
-| **언어** | 한국어, 영어, 일본어 |
+| **언어** | 한국어, 영어, 일본어, 베트남어 |
 
 ## 이렇게 말해 보세요
 
