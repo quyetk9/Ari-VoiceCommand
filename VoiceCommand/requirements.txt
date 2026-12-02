@@ -47,6 +47,9 @@ opencv-python-headless>=4.9.0.80
 # 3.61.0부터 timeout 타입으로 httpx2.Timeout을 요구해 httpx.Timeout을 넘기는
 # 기존 코드가 초기화 단계에서 실패한다. 검증된 3.60.0을 고정한다.
 openai==3.60.0
+# httpx2 2.17.0은 클라이언트 생성 시 레거시 httpx.Timeout을 거부한다.
+# openai 3.60.0과 함께 검증된 2.16.x를 사용한다.
+httpx2>=2.12.0,<2.17.0
 anthropic>=0.25.0
 onnxruntime>=1.17.0
 tokenizers>=0.19.0
