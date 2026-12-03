@@ -367,7 +367,7 @@ class CustomLLMProviderTests(unittest.TestCase):
             provider = get_llm_provider()
 
         self.assertEqual(provider.provider, "groq")
-        self.assertEqual(provider.model, "")
+        self.assertEqual(provider.model, _PROVIDER_CONFIG["groq"]["default_model"])
         self.assertEqual(openai.call_count, 2)
         self._assert_openai_call(
             openai.call_args_list[0], "groq-key", _PROVIDER_CONFIG["groq"]["base_url"], 30
