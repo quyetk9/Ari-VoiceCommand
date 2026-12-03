@@ -946,6 +946,21 @@ class LLMProviderTests(unittest.TestCase):
         self.assertEqual(provider.planner_model, "")
         self.assertEqual(provider.execution_model, "")
 
+    def test_build_provider_uses_default_model_when_setting_is_empty(self):
+        settings = {
+            "llm_provider": "groq",
+            "llm_model": "",
+            "groq_api_key": "test-key",
+        }
+        with patch(
+            "agent.llm_provider.ConfigManager.load_settings", return_value=settings
+        ), patch("agent.llm_provider.LLMProvider._init_client"):
+            provider = _build_llm_provider()
+
+        self.assertEqual(provider.model, "openai/gpt-oss-120b")
+        self.assertEqual(provider.planner_model, "openai/gpt-oss-120b")
+        self.assertEqual(provider.execution_model, "openai/gpt-oss-120b")
+
     def test_normalize_run_agent_task_prefers_detailed_explanation(self):
         provider = LLMProvider()
 

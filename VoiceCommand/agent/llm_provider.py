@@ -2225,8 +2225,10 @@ def _build_llm_provider() -> LLMProvider:
         else ""
     )
     model = current_model(s.get("llm_model", "") or "")
-    if not model and provider not in _PROVIDER_CONFIG:
-        model = provider_configs[provider].get("default_model", "") or ""
+    if not model:
+        # UI는 "비워두면 기본값"이라고 안내하고 검증도 기본 모델로 보내므로,
+        # 대화도 같은 기본 모델로 시작해야 한다.
+        model = provider_configs.get(provider, {}).get("default_model", "") or ""
 
     def role_model(setting_key, selected):
         value = current_model(s.get(setting_key, "") or "")

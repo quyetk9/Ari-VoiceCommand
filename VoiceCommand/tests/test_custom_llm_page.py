@@ -63,6 +63,21 @@ class CustomLLMSettingsPageTests(unittest.TestCase):
         self.assertEqual(values["llm_planner_provider"], PROVIDER_ID)
         self.assertEqual(values["llm_execution_provider"], PROVIDER_ID)
 
+    def test_get_values_keeps_selected_provider_row_model_when_main_field_empty(self):
+        page = _LLMSettingsPage({"llm_provider": "groq", "llm_model": ""})
+        page._llm_model_inputs["groq"].setText("openai/gpt-oss-120b")
+
+        values = page.get_values()
+
+        self.assertEqual(values["llm_model"], "openai/gpt-oss-120b")
+
+    def test_get_values_prefers_main_model_field_over_row_model(self):
+        page = _LLMSettingsPage({"llm_provider": "groq", "llm_model": ""})
+        page._llm_model_inputs["groq"].setText("row-model")
+        page.llm_model_input.setText("main-model")
+
+        self.assertEqual(page.get_values()["llm_model"], "main-model")
+
     def test_delete_selected_provider_falls_back_and_clears_secret_and_models(self):
         page = _LLMSettingsPage(self._settings())
         page.llm_model_input.setText("main-override")

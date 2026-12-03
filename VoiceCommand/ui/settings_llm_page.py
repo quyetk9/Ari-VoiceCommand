@@ -714,6 +714,15 @@ class _LLMSettingsPage(QWidget):
 
     # ── 공개 인터페이스 ────────────────────────────────────────────────────────
 
+    def _selected_main_model(self) -> str:
+        """대화에 쓸 모델. 위 입력칸이 비어 있으면 선택한 제공자 행의 모델을 쓴다."""
+        model = self.llm_model_input.text().strip()
+        if model:
+            return model
+        provider = self.llm_provider_combo.currentData()
+        row_input = self._llm_model_inputs.get(provider)
+        return row_input.text().strip() if row_input else ""
+
     def get_values(self) -> dict:
         """현재 LLM 설정 값을 dict로 반환."""
         llm_keys = {}
@@ -737,7 +746,7 @@ class _LLMSettingsPage(QWidget):
 
         return {
             "llm_provider": self.llm_provider_combo.currentData(),
-            "llm_model": self.llm_model_input.text().strip(),
+            "llm_model": self._selected_main_model(),
             "llm_router_enabled": self.llm_router_checkbox.isChecked(),
             "fact_extraction_suggestions_enabled": self.fact_suggestions_checkbox.isChecked(),
             "llm_planner_provider": self._role_provider_combos["llm_planner_provider"].currentData(),
