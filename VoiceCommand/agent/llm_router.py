@@ -22,20 +22,16 @@ class LLMRouter:
         "코드", "파이썬", "버그", "리팩토링", "테스트",
         "code", "python", "bug", "refactor", "test", "shell", "cmd",
         "コード", "バグ", "リファクタ",
-        "mã", "lập trình", "lỗi", "tái cấu trúc", "kiểm thử",
     )
     PLAN_KEYWORDS = (
         "계획", "단계", "자동화", "정리", "분석", "보고서", "설계",
         "plan", "step", "automate", "organize", "analyze", "report", "design",
         "計画", "自動化", "分析", "レポート",
-        "kế hoạch", "từng bước", "tự động hóa", "sắp xếp", "phân tích",
-        "báo cáo", "thiết kế",
     )
     LONG_KEYWORDS = (
         "비교", "자세히", "깊게", "길게", "정리해줘",
         "compare", "detail", "in-depth", "elaborate", "summarize",
         "比較", "詳しく", "まとめ",
-        "so sánh", "chi tiết", "chuyên sâu", "tóm tắt",
     )
 
     def route(self, message: str, context: dict | None = None) -> RouteResult:

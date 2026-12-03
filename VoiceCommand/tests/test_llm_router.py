@@ -16,15 +16,6 @@ class LLMRouterTests(unittest.TestCase):
     def test_english_long_keyword_routes_to_analysis(self):
         self.assertEqual(self.router.route("Can you compare these options?").task_type, "long_analysis")
 
-    def test_vietnamese_code_keyword_routes_to_code_agent(self):
-        self.assertEqual(self.router.route("Sửa lỗi Python trong mã này").task_type, "code_gen")
-
-    def test_vietnamese_plan_keyword_routes_to_planner(self):
-        self.assertEqual(self.router.route("Lập kế hoạch tự động hóa việc này").task_type, "complex_plan")
-
-    def test_vietnamese_long_keyword_routes_to_analysis(self):
-        self.assertEqual(self.router.route("So sánh chi tiết hai lựa chọn này").task_type, "long_analysis")
-
 
 if __name__ == "__main__":
     unittest.main()
