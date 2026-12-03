@@ -78,6 +78,43 @@ class APIKeyValidatorTests(unittest.TestCase):
 
         self.assertEqual(outcome.kind, "invalid_key")
 
+    def test_requests_send_app_user_agent_not_python_urllib(self):
+        opener = make_opener(200)
+        validate_provider_key("groq", "secret-key", "model", opener=opener)
+
+        request, _ = opener.calls[0]
+        user_agent = request.get_header("User-agent") or ""
+        self.assertIn("Ari-VoiceCommand", user_agent)
+        self.assertNotIn("Python-urllib", user_agent)
+        self.assertEqual(request.get_header("Accept"), "application/json")
+
+    def test_cloudflare_bot_block_is_not_reported_as_invalid_key(self):
+        # Groq은 기본 urllib User-Agent를 403 "error code: 1010"으로 막는다.
+        outcome = validate_provider_key(
+            "groq",
+            "valid-key",
+            "openai/gpt-oss-120b",
+            opener=make_error_opener(403, b"error code: 1010\n"),
+        )
+
+        self.assertEqual(outcome.kind, "http_error")
+        self.assertIn("1010", outcome.detail)
+
+    def test_forbidden_with_invalid_key_message_maps_to_invalid_key(self):
+        payload = b'{"error": {"message": "Invalid API key"}}'
+        outcome = validate_provider_key(
+            "groq", "bad-key", "model", opener=make_error_opener(403, payload)
+        )
+
+        self.assertEqual(outcome.kind, "invalid_key")
+
+    def test_forbidden_without_auth_hint_is_not_invalid_key(self):
+        outcome = validate_provider_key(
+            "groq", "key", "model", opener=make_error_opener(403, b"")
+        )
+
+        self.assertEqual(outcome.kind, "http_error")
+
     def test_missing_model_maps_to_model_not_found(self):
         payload = b'{"error": {"message": "The model does not exist"}}'
         outcome = validate_provider_key(

@@ -22,6 +22,14 @@ REQUEST_TIMEOUT_SECONDS = 10.0
 _DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
 _ANTHROPIC_BASE_URL = "https://api.anthropic.com/v1"
 _MAX_ERROR_BYTES = 65536
+# urllib의 기본 User-Agent(Python-urllib/x.y)는 Groq 같은 Cloudflare 뒤 제공자에서
+# 403 "error code: 1010"으로 차단된다. 실제 앱 이름을 보내면 통과한다.
+_USER_AGENT = "Ari-VoiceCommand/0.0.0-dev (+https://github.com/quyetk9/Ari-VoiceCommand)"
+_BASE_HEADERS = {
+    "accept": "application/json",
+    "user-agent": _USER_AGENT,
+}
+_MAX_DETAIL_CHARS = 200
 
 
 @dataclass(frozen=True)
@@ -48,6 +56,7 @@ def _build_request(
     if provider == "anthropic" and not custom:
         url = _ANTHROPIC_BASE_URL.rstrip("/") + "/messages"
         headers = {
+            **_BASE_HEADERS,
             "content-type": "application/json",
             "x-api-key": api_key,
             "anthropic-version": "2023-06-01",
@@ -61,6 +70,7 @@ def _build_request(
 
     url = _openai_base_url(provider, base_url, custom).rstrip("/") + "/chat/completions"
     headers = {
+        **_BASE_HEADERS,
         "content-type": "application/json",
         "authorization": f"Bearer {api_key or 'not-needed'}",
     }
@@ -100,10 +110,12 @@ def _post(
 
 
 def _error_message(payload: bytes) -> str:
+    text = payload.decode("utf-8", "replace").strip()
     try:
-        data = json.loads(payload.decode("utf-8", "replace"))
+        data = json.loads(text)
     except ValueError:
-        return ""
+        # JSON이 아닌 오류 본문(예: Cloudflare "error code: 1010")도 진단에 남긴다.
+        return " ".join(text.split())[:_MAX_DETAIL_CHARS]
     if not isinstance(data, dict):
         return ""
     error = data.get("error")
@@ -115,6 +127,21 @@ def _error_message(payload: bytes) -> str:
         return error
     message = data.get("message")
     return message if isinstance(message, str) else ""
+
+
+def _looks_like_bot_block(detail: str) -> bool:
+    """Cloudflare/봇 차단 응답. 키 문제가 아니라 요청이 막힌 것이다."""
+    lowered = detail.lower()
+    return any(
+        marker in lowered
+        for marker in (
+            "error code: 1010",
+            "cloudflare",
+            "attention required",
+            "access denied",
+            "banned",
+        )
+    )
 
 
 def _looks_like_invalid_key(detail: str) -> bool:
@@ -160,8 +187,14 @@ def validate_provider_key(
     detail = _error_message(payload)
     if 200 <= status < 300:
         return ValidationOutcome("ok", "", model)
-    if status in (401, 403):
+    if status == 401:
         return ValidationOutcome("invalid_key", detail, model)
+    if status == 403:
+        # 403은 키 오류일 수도 있지만, Cloudflare 봇 차단(1010)일 수도 있다.
+        # 본문이 키 문제를 가리킬 때만 invalid_key로 본다.
+        if not _looks_like_bot_block(detail) and _looks_like_invalid_key(detail):
+            return ValidationOutcome("invalid_key", detail, model)
+        return ValidationOutcome("http_error", f"{status} {detail}".strip(), model)
     if status == 404 or _looks_like_missing_model(detail):
         return ValidationOutcome("model_not_found", detail, model)
     if status == 400 and _looks_like_invalid_key(detail):
