@@ -32,7 +32,7 @@ class EmotionCatalogTests(unittest.TestCase):
     def test_prompt_uses_canonical_korean_tags_for_every_language(self):
         expected = " ".join(f"({name})" for name in EMOTION_NAMES)
 
-        for language in ("ko", "en", "ja"):
+        for language in ("ko", "en", "ja", "vi"):
             with self.subTest(language=language):
                 self.assertIn(expected, get_emotion_instruction(language))
         self.assertEqual(len(EMOTION_NAMES), 9)

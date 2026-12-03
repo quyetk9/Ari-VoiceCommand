@@ -345,6 +345,18 @@ class STTProviderTests(unittest.TestCase):
 
         self.assertEqual(provider_factory.call_args.kwargs["language"], "ja-JP")
 
+    def test_create_stt_provider_follows_ui_language_when_unset(self):
+        with patch("core.stt_provider.GoogleSTTProvider") as provider_factory:
+            create_stt_provider({"stt_provider": "google", "language": "vi"})
+
+        self.assertEqual(provider_factory.call_args.kwargs["language"], "vi-VN")
+
+    def test_create_whisper_provider_normalizes_vietnamese_speech_language(self):
+        with patch("core.stt_provider.WhisperSTTProvider") as provider_factory:
+            create_stt_provider({"stt_provider": "whisper", "language": "vi"})
+
+        self.assertEqual(provider_factory.call_args.kwargs["language"], "vi-VN")
+
     def test_worker_transcribes_using_normalized_language_and_legacy_default(self):
         import core._whisper_worker as worker
 
@@ -353,6 +365,7 @@ class STTProviderTests(unittest.TestCase):
         for worker_args, expected_language in (
             (["small", "cpu", "int8", "en-US"], "en"),
             (["small", "cpu", "int8", "ja-JP"], "ja"),
+            (["small", "cpu", "int8", "vi-VN"], "vi"),
             (["small", "cpu", "int8"], "ko"),
             (["small", "cpu", "int8", "fr-FR"], "ko"),
         ):

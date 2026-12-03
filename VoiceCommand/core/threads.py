@@ -329,6 +329,8 @@ class VoiceRecognitionThread(QThread):
             settings.get("whisper_model", "small"),
             settings.get("whisper_device", "auto"),
             settings.get("whisper_compute_type", "int8"),
+            settings.get("language", "ko"),
+            settings.get("speech_language", ""),
         )
         needs_refresh = signature != self._stt_signature
         if not needs_refresh and self._stt is not None and hasattr(self._stt, "is_healthy"):

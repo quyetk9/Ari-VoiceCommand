@@ -178,8 +178,25 @@ def _create_edge(settings):
     # 기본 및 Fallback: Edge TTS (무료 & 고품질)
     try:
         from tts.tts_edge import EdgeTTS
+        from core.constants import EDGE_DEFAULT_VOICE_BY_LANGUAGE, edge_default_voice
+
+        language = settings.get("language", "")
+        if not language:
+            try:
+                from i18n.translator import get_language
+
+                language = get_language()
+            except Exception:
+                language = "ko"
+        default_voice = edge_default_voice(language)
+        voice = settings.get("edge_tts_voice", "") or default_voice
+        if (
+            voice in EDGE_DEFAULT_VOICE_BY_LANGUAGE.values()
+            and voice != default_voice
+        ):
+            voice = default_voice
         provider = EdgeTTS(
-            voice=settings.get("edge_tts_voice", "ko-KR-SunHiNeural"),
+            voice=voice,
             rate=settings.get("edge_tts_rate", "+0%"),
             emotion_enabled=settings.get("tts_emotion_enabled", True),
             synthesis_timeout_seconds=settings.get("tts_sentence_timeout_seconds", 10),

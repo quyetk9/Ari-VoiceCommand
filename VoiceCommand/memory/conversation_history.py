@@ -187,17 +187,47 @@ class ConversationHistory:
         try:
             from agent.llm_provider import get_llm_provider
 
+            try:
+                from i18n.translator import get_language
+
+                language = get_language()
+            except Exception:
+                language = "ko"
+            labels = {
+                "ko": ("사용자", "아리"),
+                "en": ("User", "Ari"),
+                "ja": ("ユーザー", "アリ"),
+                "vi": ("Người dùng", "Ari"),
+            }
+            user_label, ai_label = labels.get(language, labels["ko"])
             transcript = "\n".join(
-                f"사용자: {(item.get('user') or '').strip()}\n아리: {(item.get('ai') or '').strip()}"
+                f"{user_label}: {(item.get('user') or '').strip()}\n"
+                f"{ai_label}: {(item.get('ai') or '').strip()}"
                 for item in items
                 if (item.get("user") or "").strip() or (item.get("ai") or "").strip()
             ).strip()
             if not transcript:
                 return fallback
+            prompts = {
+                "ko": (
+                    "다음 대화를 핵심만 2문장으로 요약하세요. "
+                    "불필요한 수식어 없이 한국어로만 답하고, 가능하면 사용자의 요청과 아리의 핵심 응답을 함께 보존하세요."
+                ),
+                "en": (
+                    "Summarize the following conversation in two sentences. "
+                    "Answer in English only, keep it concise, and preserve both the user's request and Ari's key response."
+                ),
+                "ja": (
+                    "次の会話を要点だけ2文で要約してください。"
+                    "不要な修飾語を省き、日本語だけで答え、ユーザーの依頼とアリの要点を残してください。"
+                ),
+                "vi": (
+                    "Tóm tắt cuộc trò chuyện sau trong hai câu. "
+                    "Chỉ trả lời bằng tiếng Việt, ngắn gọn, giữ lại yêu cầu của người dùng và câu trả lời chính của Ari."
+                ),
+            }
             summary = get_llm_provider().chat(
-                "다음 대화를 핵심만 2문장으로 요약하세요. "
-                "불필요한 수식어 없이 한국어로만 답하고, 가능하면 사용자의 요청과 아리의 핵심 응답을 함께 보존하세요.\n\n"
-                f"{transcript}",
+                f"{prompts.get(language, prompts['ko'])}\n\n{transcript}",
                 include_context=False,
                 save_history=False,
             )

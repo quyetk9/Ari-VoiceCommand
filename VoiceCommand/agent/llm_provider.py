@@ -2102,11 +2102,13 @@ class LLMProvider:
             "ko": "당신은 AI 어시스턴트 아리입니다.",
             "en": "You are Ari, an AI assistant.",
             "ja": "あなたはAIアシスタントのAriです。",
+            "vi": "Bạn là Ari, trợ lý AI.",
         }
         _LANG_INSTRUCTION = {
             "ko": "항상 한국어로 응답하세요.",
             "en": "Always respond in English.",
             "ja": "常に日本語で応答してください。",
+            "vi": "Luôn trả lời bằng tiếng Việt.",
         }
         parts: List[str] = []
         base_prompt = self.system_prompt or _BASE_PROMPT.get(lang, _BASE_PROMPT["ko"])

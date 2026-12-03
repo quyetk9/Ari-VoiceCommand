@@ -122,6 +122,16 @@ class TTSFactoryTests(unittest.TestCase):
             tts_volume=0.5,
         )
 
+    def test_edge_provider_uses_vietnamese_default_voice_for_vietnamese_ui(self):
+        with patch("tts.tts_edge.EdgeTTS") as edge_tts:
+            provider, mode = create_tts_provider(
+                {"tts_mode": "edge", "language": "vi"}
+            )
+
+        self.assertIs(provider, edge_tts.return_value)
+        self.assertEqual(mode, "edge")
+        self.assertEqual(edge_tts.call_args.kwargs["voice"], "vi-VN-HoaiMyNeural")
+
     def test_edge_is_never_created_when_fallback_is_none(self):
         from core import VoiceCommand
 

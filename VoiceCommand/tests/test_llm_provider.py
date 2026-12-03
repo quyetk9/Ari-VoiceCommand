@@ -107,6 +107,7 @@ class LLMProviderTests(unittest.TestCase):
             "ko": "항상 한국어로 응답하세요.",
             "en": "Always respond in English.",
             "ja": "常に日本語で応答してください。",
+            "vi": "Luôn trả lời bằng tiếng Việt.",
         }
         for language, instruction in instructions.items():
             with (
@@ -121,6 +122,27 @@ class LLMProviderTests(unittest.TestCase):
                 if other_instruction != instruction:
                     self.assertNotIn(other_instruction, prompt)
             self.assertNotIn("반드시 한국어로만 대답하세요", prompt)
+
+    def test_vietnamese_system_prompt_uses_vietnamese_base_and_tool_guidance(self):
+        provider = LLMProvider()
+        with (
+            patch("i18n.translator.get_language", return_value="vi"),
+            patch.object(provider, "_get_skill_context", return_value={}),
+            patch.object(provider, "_build_situation_prompt", return_value=""),
+        ):
+            prompt = provider._build_system()
+
+        self.assertIn("Bạn là Ari, trợ lý AI.", prompt)
+        self.assertIn("Luôn trả lời bằng tiếng Việt.", prompt)
+        self.assertIn("[Hướng dẫn sử dụng công cụ]", prompt)
+
+    def test_vietnamese_response_verbosity_instruction(self):
+        provider = LLMProvider()
+        with patch("i18n.translator.get_language", return_value="vi"):
+            prompt = provider.rp_generator.build_system_prompt("Ari")
+
+        self.assertIn("[Độ dài phản hồi]", prompt)
+        self.assertNotIn("[응답 길이]", prompt)
 
     def test_system_prompt_ends_with_situation_even_without_general_context(self):
         provider = LLMProvider(model="test")

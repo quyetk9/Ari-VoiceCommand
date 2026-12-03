@@ -4,6 +4,12 @@ from i18n.translator import _
 
 # 음성 인식 설정
 SPEECH_LANGUAGE = "ko-KR"
+SPEECH_LANGUAGE_BY_UI_LANGUAGE = {
+    "ko": "ko-KR",
+    "en": "en-US",
+    "ja": "ja-JP",
+    "vi": "vi-VN",
+}
 SPEECH_TIMEOUT = 5  # 초
 SPEECH_PHRASE_LIMIT = 15  # 초
 SPEECH_REPEAT_SUPPRESSION_SECONDS = 2.0
@@ -40,7 +46,35 @@ TTS_CHARS_PER_SECOND_BY_LANGUAGE = {
     "ko": 8.0,
     "en": 20.0,
     "ja": 8.0,
+    "vi": 15.0,
 }
+EDGE_VOICE_OPTIONS = (
+    ("ko-KR-SunHiNeural", "SunHi (여성)"),
+    ("ko-KR-InJoonNeural", "InJoon (남성)"),
+    ("ko-KR-HyunsuNeural", "Hyunsu (남성)"),
+    ("vi-VN-HoaiMyNeural", "HoaiMy (여성)"),
+    ("vi-VN-NamMinhNeural", "NamMinh (남성)"),
+)
+EDGE_DEFAULT_VOICE_BY_LANGUAGE = {
+    "ko": "ko-KR-SunHiNeural",
+    "vi": "vi-VN-HoaiMyNeural",
+}
+
+
+def edge_default_voice(language: str) -> str:
+    """UI 언어에 맞는 Edge TTS 기본 목소리를 반환한다."""
+    return EDGE_DEFAULT_VOICE_BY_LANGUAGE.get(
+        str(language or "").split("-", 1)[0].split("_", 1)[0].lower(),
+        EDGE_DEFAULT_VOICE_BY_LANGUAGE["ko"],
+    )
+
+
+def speech_language_for_ui(language: str) -> str:
+    """UI 언어에 맞는 음성 인식 로케일을 반환한다."""
+    return SPEECH_LANGUAGE_BY_UI_LANGUAGE.get(
+        str(language or "").split("-", 1)[0].split("_", 1)[0].lower(),
+        SPEECH_LANGUAGE,
+    )
 
 # 파일 경로
 SETTINGS_FILE = "ari_settings.json"

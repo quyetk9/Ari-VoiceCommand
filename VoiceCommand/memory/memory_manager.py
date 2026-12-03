@@ -33,7 +33,9 @@ _RE_FACT_EXTRACTION_TRIGGER = re.compile(
     r"私(?:は|が|の|も)|僕(?:は|が|の|も)|俺(?:は|が|の)|自分(?:は|が|の)|"
     r"\b(?:like|love|prefer|dislike|hate|want|plan|planning|going to|would like)\b|"
     r"좋아하|싫어하|선호|취향|원하|하고 싶|하고싶|계획|예정|앞으로|"
-    r"好き|嫌い|好む|希望|予定|計画|したい|つもり",
+    r"好き|嫌い|好む|希望|予定|計画|したい|つもり|"
+    r"tôi thích|tôi không thích|tôi muốn|tôi đang|tên tôi|tôi sống|tôi ở|"
+    r"sở thích|dự định|kế hoạch",
     re.IGNORECASE,
 )
 _BIO_FIELDS = {"name", "location", "interests", "memos"}
@@ -53,6 +55,11 @@ _EPHEMERAL_FACT_KEYS = {
     "ja": {
         "今日", "現在", "今", "依頼", "作業", "気分", "時間", "場所", "天気",
         "状態", "結果", "内容", "実行", "完了", "目標", "命令", "処理",
+    },
+    "vi": {
+        "hôm nay", "hiện tại", "bây giờ", "yêu cầu", "công việc", "tâm trạng",
+        "thời gian", "vị trí", "địa điểm", "thời tiết", "trạng thái", "kết quả",
+        "nội dung", "chạy", "hoàn thành", "mục tiêu", "lệnh", "thực hiện", "xử lý",
     },
 }
 _TOPIC_BLOCKLIST = {

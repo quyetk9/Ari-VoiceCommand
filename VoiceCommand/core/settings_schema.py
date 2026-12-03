@@ -101,6 +101,7 @@ DEFAULT_SETTINGS = {
     "microphone": "",
     "audio_output_device": "",
     "stt_provider": "google",
+    "speech_language": "",  # 비우면 UI 언어에 맞춤 (ko-KR | en-US | ja-JP | vi-VN)
     "whisper_model": "small",
     "whisper_device": "auto",
     "whisper_compute_type": "int8",
@@ -123,7 +124,7 @@ DEFAULT_SETTINGS = {
     "ui_theme_scale": 1.0,
     "ui_font_family": "",
     "speech_bubble_font_family": "",
-    "language": "ko",               # 인터페이스 언어 (ko | en | ja)
+    "language": "ko",               # 인터페이스/응답 언어 (ko | en | ja | vi)
     "update_check_enabled": True,
     "update_channel": "stable",
     "install_options_stamp": "",    # 마지막으로 반영한 설치 선택 파일의 설치 식별 토큰

@@ -275,13 +275,24 @@ def _wav_bytes_to_numpy(wav_bytes: bytes):
         return audio
 
 
+def _resolve_speech_language(settings: dict) -> str:
+    """명시 설정이 없으면 UI 언어에 맞는 STT 로케일을 쓴다."""
+    explicit = str(settings.get("speech_language", "") or "").strip()
+    if explicit:
+        return explicit
+    from core.constants import speech_language_for_ui
+
+    return speech_language_for_ui(settings.get("language", "ko"))
+
+
 def create_stt_provider(settings: dict) -> STTProvider:
     provider_name = settings.get("stt_provider", "google")
+    speech_language = _resolve_speech_language(settings)
     if provider_name == "whisper":
         return WhisperSTTProvider(
             model_size=settings.get("whisper_model", "small"),
             device=settings.get("whisper_device", "auto"),
             compute_type=settings.get("whisper_compute_type", "int8"),
-            language=settings.get("speech_language", "ko-KR"),
+            language=speech_language,
         )
-    return GoogleSTTProvider(language=settings.get("speech_language", "ko-KR"))
+    return GoogleSTTProvider(language=speech_language)

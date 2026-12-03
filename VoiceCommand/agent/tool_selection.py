@@ -21,6 +21,13 @@ def _get_tool_instruction() -> str:
             "- PC操作の要求には適切なツールを使用してください。\n"
             "- URL・コード・英語の名称は変更しないでください。"
         )
+    if lang == "vi":
+        return (
+            "[Hướng dẫn sử dụng công cụ]\n"
+            "- Dùng công cụ phù hợp cho các yêu cầu điều khiển PC.\n"
+            "- Với thao tác nguy hiểm hoặc phá hủy, hãy xác nhận rõ ý định.\n"
+            "- Không làm hỏng URL, mã nguồn hoặc tên tiếng Anh trong câu trả lời."
+        )
     return (
         "[도구 사용 지침]\n"
         "- 사용자의 PC 동작 요청은 적절한 도구를 우선 호출하세요.\n"

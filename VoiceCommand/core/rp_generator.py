@@ -76,6 +76,7 @@ class RPGenerator:
             "ko": "당신은 AI 어시스턴트 아리입니다.",
             "en": "You are Ari, an AI assistant.",
             "ja": "あなたはAIアシスタントのAriです。",
+            "vi": "Bạn là Ari, trợ lý AI.",
         }
         _VERBOSITY_INSTRUCTION = {
             "ko": {
@@ -92,6 +93,11 @@ class RPGenerator:
                 "concise": "[返答の長さ]\n一、二文で要点だけ答えてください。補足説明は本当に必要な時だけ。",
                 "normal": "[返答の長さ]\n必要な分だけ説明してください。長くなりすぎないように。",
                 "chatty": "[返答の長さ]\nキャラクターらしく、もう少し豊かに話してもかまいません。",
+            },
+            "vi": {
+                "concise": "[Độ dài phản hồi]\nChỉ trả lời một hoặc hai câu với ý chính. Chỉ thêm giải thích khi thật cần thiết.",
+                "normal": "[Độ dài phản hồi]\nChỉ giải thích vừa đủ. Tránh dài dòng không cần thiết.",
+                "chatty": "[Độ dài phản hồi]\nCó thể nói nhiều hơn một chút theo phong cách nhân vật.",
             },
         }
         prompt = base_prompt.strip() if base_prompt else _BASE_PROMPT.get(lang, _BASE_PROMPT["ko"])

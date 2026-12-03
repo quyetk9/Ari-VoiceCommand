@@ -1209,6 +1209,7 @@ class AICommand(FastPathMixin, BaseCommand):
             "ko": (". ", "입니다.", "어요.", "했다."),
             "en": (". ", "! ", "? "),
             "ja": ("。", "！", "？"),
+            "vi": (". ", "! ", "? "),
         }
         for separator in separators_by_lang.get(get_language(), (". ",)):
             idx = normalized.find(separator)

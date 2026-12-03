@@ -393,6 +393,9 @@ msgstr "Google STT (온라인)"
 msgid "Groq"
 msgstr "Groq"
 
+msgid "HoaiMy (여성)"
+msgstr "HoaiMy (여성)"
+
 msgid "Hyunsu (남성)"
 msgstr "Hyunsu (남성)"
 
@@ -404,6 +407,9 @@ msgstr "JSON 형식 오류"
 
 msgid "Mistral AI"
 msgstr "Mistral AI"
+
+msgid "NamMinh (남성)"
+msgstr "NamMinh (남성)"
 
 msgid "NVIDIA NIM"
 msgstr "NVIDIA NIM"

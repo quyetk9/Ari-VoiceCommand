@@ -13,7 +13,12 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import QObject, Qt, Signal, Slot
 
-from i18n.translator import _
+from i18n.translator import _, get_language
+from core.constants import (
+    EDGE_DEFAULT_VOICE_BY_LANGUAGE,
+    EDGE_VOICE_OPTIONS,
+    edge_default_voice,
+)
 from ui.theme import scrollbar_style, secondary_btn_style
 from ui.common import create_muted_label
 from ui.local_installers import (
@@ -371,13 +376,16 @@ class _TTSSettingsPage(QWidget):
         edgel = QVBoxLayout(edge_grp)
         edgel.addWidget(QLabel(_("목소리 선택:")))
         self.edge_voice_combo = QComboBox()
-        for vid, vlbl in [
-            ("ko-KR-SunHiNeural", _("SunHi (여성)")),
-            ("ko-KR-InJoonNeural", _("InJoon (남성)")),
-            ("ko-KR-HyunsuNeural", _("Hyunsu (남성)")),
-        ]:
-            self.edge_voice_combo.addItem(vlbl, vid)
-        self._set_combo(self.edge_voice_combo, self._settings.get("edge_tts_voice", "ko-KR-SunHiNeural"))
+        for vid, vlbl in EDGE_VOICE_OPTIONS:
+            self.edge_voice_combo.addItem(_(vlbl), vid)
+        default_voice = edge_default_voice(get_language())
+        saved_voice = self._settings.get("edge_tts_voice", "") or default_voice
+        if (
+            saved_voice in EDGE_DEFAULT_VOICE_BY_LANGUAGE.values()
+            and saved_voice != default_voice
+        ):
+            saved_voice = default_voice
+        self._set_combo(self.edge_voice_combo, saved_voice)
         edgel.addWidget(self.edge_voice_combo)
         edgel.addWidget(QLabel(_("속도 (예: +0%, -10%):")))
         self.edge_rate_input = QLineEdit(self._settings.get("edge_tts_rate", "+0%"))

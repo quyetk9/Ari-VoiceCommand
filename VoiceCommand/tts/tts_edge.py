@@ -16,6 +16,7 @@ import pyaudio
 from PySide6.QtCore import QObject, Signal
 
 from audio.audio_manager import GlobalAudio, get_audio_output_lock
+from core.constants import EDGE_DEFAULT_VOICE_BY_LANGUAGE, edge_default_voice
 from core.emotions import DEFAULT_EMOTION, get_emotion_details
 from tts.edge_endpoint import use_current_edge_endpoint
 from tts.pcm_playback import write_pcm_chunks
@@ -584,6 +585,16 @@ class EdgeTTS(QObject):
             )
 
     def _on_language_changed(self) -> None:
+        try:
+            from i18n.translator import get_language
+
+            language = get_language()
+        except Exception:
+            language = "ko"
+        # 사용자가 목록에서 직접 고른 목소리는 유지하고, 언어별 기본 목소리만
+        # UI 언어에 맞춰 바꾼다.
+        if self.voice in EDGE_DEFAULT_VOICE_BY_LANGUAGE.values():
+            self.voice = edge_default_voice(language)
         self._restart_cache_warmup()
 
     def _warm_fixed_message_cache(self, cancel_event, is_idle) -> None:
